@@ -1,5 +1,6 @@
 <script lang="ts">
     import Person from "$lib/components/icons/person.svelte";
+    import Plus from "$lib/components/icons/plus.svelte";
     import Upload from "$lib/components/icons/upload.svelte";
     import ExclamationTriangle from "$lib/components/icons/exclamation-triangle.svelte";
     import type { LayoutProps } from "./$types";
@@ -22,6 +23,14 @@
                 <Upload />
             </Button>
         </a>
+
+        {#if data.session?.authMethod === "microsoft"}
+            <a href={resolve("/passcodes")}>
+                <Button text="Passcodes">
+                    <Plus />
+                </Button>
+            </a>
+        {/if}
 
         <!-- <a href="/attendance/virtual">
             <Button text="GMeet Attendance">

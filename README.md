@@ -66,7 +66,13 @@ which runs the app through Phusion Passenger).
    secret, and put the client ID, secret and tenant issuer URL into the
    `AUTH_MICROSOFT_ENTRA_ID_*` variables. To restrict access to one group, add the
    `groups` optional claim (Token configuration) and set `AUTH_ENTRA_GROUP_ID`.
-7. Click **Run NPM Install** (installs production dependencies), then **Restart**.
+7. Organisers without a Microsoft account can sign in with a 6-digit passcode. Members signed
+   in with Microsoft create and delete passcodes on the **Passcodes** page; each one carries the
+   organiser's name, which appears in the header and the audit log. Codes are stored hashed
+   (keyed with `AUTH_SECRET`) in the `passcodes` table, so a code is shown only once, when it
+   is created. Deleting a passcode logs that organiser out. Wrong codes are rate-limited
+   (5 per IP and 50 overall per 15 minutes).
+8. Click **Run NPM Install** (installs production dependencies), then **Restart**.
 
 To redeploy, upload a fresh `build/` and restart the app.
 

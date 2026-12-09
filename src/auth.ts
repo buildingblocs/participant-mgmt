@@ -29,6 +29,7 @@ export const { handle, signIn, signOut } = SvelteKitAuth({
     },
     async session({ session, token }) {
       session.isOrgMember = token.isOrgMember === true;
+      session.authMethod = "microsoft";
       return session;
     },
   },

@@ -19,3 +19,14 @@ export async function requireOrgMember(event: RequestEvent) {
 
   return session;
 }
+
+/** Only organisation members signed in with Microsoft (not with a passcode). */
+export async function requireMicrosoftMember(event: RequestEvent) {
+  const session = await requireOrgMember(event);
+
+  if (session.authMethod !== "microsoft") {
+    error(403, "Only organisers signed in with Microsoft can open this page");
+  }
+
+  return session;
+}

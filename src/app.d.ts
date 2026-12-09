@@ -16,6 +16,7 @@ declare module "@auth/core/types" {
   interface Session {
     user?: DefaultSession["user"];
     isOrgMember?: boolean;
+    authMethod?: "microsoft" | "passcode";
   }
 }
 
@@ -23,6 +24,7 @@ declare module "@auth/sveltekit" {
   interface Session {
     user?: DefaultSession["user"];
     isOrgMember?: boolean;
+    authMethod?: "microsoft" | "passcode";
   }
 }
 

@@ -45,6 +45,19 @@ export function ensureSchema(): Promise<void> {
         INDEX idx_participant (participant_id)
       ) DEFAULT CHARSET=utf8mb4`,
     )
+    .then(() =>
+      getPool().query(
+        `CREATE TABLE IF NOT EXISTS passcodes (
+          id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+          name VARCHAR(255) NOT NULL,
+          code_hash CHAR(64) NOT NULL,
+          created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+          created_by VARCHAR(255) NULL,
+          last_used_at TIMESTAMP(3) NULL,
+          UNIQUE KEY uq_code_hash (code_hash)
+        ) DEFAULT CHARSET=utf8mb4`,
+      ),
+    )
     .then(() => undefined)
     .catch((e) => {
       ready = undefined; // retry next time
