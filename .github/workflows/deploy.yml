@@ -60,4 +60,4 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_deploy -p "${{ secrets.DEPLOY_PORT || 22 }}" \
             "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-            "cd '${{ secrets.DEPLOY_PATH }}' && ${{ secrets.DEPLOY_ENV_ACTIVATE }} npm install --omit=dev && mkdir -p tmp && touch tmp/restart.txt"
+            "cd ~ && ${{ secrets.DEPLOY_ENV_ACTIVATE }} cd '${{ secrets.DEPLOY_PATH }}' && npm install --omit=dev && mkdir -p tmp && touch tmp/restart.txt"
