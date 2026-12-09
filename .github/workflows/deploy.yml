@@ -1,0 +1,62 @@
+name: Deploy to DirectAdmin
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The build reads these at import time, so they only need to exist.
+      # Real values live in DirectAdmin's Node.js Selector, not here.
+      - name: Build
+        run: pnpm build
+        env:
+          SVC_PRIVKEY: build
+          SVC_PRIVKEYID: build
+          SHEET_ID: build
+          SHEET_NAME: "Sheet1!"
+          SHEET_INFO: "A:E"
+          SHEET_ENTRY_DAY: "F,G,H"
+          SHEET_ENTRY_FREEBIES: '{"build": "I"}'
+          SHEET_INFO_COMMENT_COL: E
+          AUTH_SECRET: build
+          # Optional: enables Sentry source map upload during the build
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${{ secrets.DEPLOY_PORT || 22 }}" "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/id_deploy -p ${{ secrets.DEPLOY_PORT || 22 }}" \
+            build app.js package.json \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}/"
+
+      - name: Install dependencies and restart
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${{ secrets.DEPLOY_PORT || 22 }}" \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "cd '${{ secrets.DEPLOY_PATH }}' && ${{ secrets.DEPLOY_ENV_ACTIVATE }} npm install --omit=dev && mkdir -p tmp && touch tmp/restart.txt"

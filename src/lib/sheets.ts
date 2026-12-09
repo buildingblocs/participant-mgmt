@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import serviceAcc from "$lib/service-acc";
 import { env } from "$env/dynamic/private";
+import { logChange, type AuditEntry } from "$lib/server/audit";
 
 const creds = serviceAcc();
 const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
@@ -80,25 +81,56 @@ export async function batchGet() {
   });
 }
 
-export async function update(range: string, value?: string) {
-  if (value == null) {
-    return await sheets.spreadsheets.values.update({
+export type UpdateContext = {
+  actor?: { name?: string | null; email?: string | null };
+  action: AuditEntry["action"];
+  participantId?: string | null;
+};
+
+/**
+ * Write a single cell (TRUE when no value is given) and record the change,
+ * including the previous value and any failure, in the audit log.
+ */
+export async function update(
+  range: string,
+  value: string | undefined,
+  ctx: UpdateContext,
+) {
+  const cell = SHEET_NAME + range;
+  const newValue = value ?? "TRUE";
+  let oldValue: string | null = null;
+  try {
+    const prev = await sheets.spreadsheets.values.get({
       spreadsheetId: SHEET_ID,
-      range: SHEET_NAME + range,
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [["TRUE"]],
-      },
+      range: cell,
     });
-  } else {
-    return await sheets.spreadsheets.values.update({
+    oldValue = prev.data.values?.[0]?.[0] ?? null;
+  } catch (e) {
+    console.error("Could not read previous cell value", e);
+  }
+
+  const base = {
+    actorName: ctx.actor?.name,
+    actorEmail: ctx.actor?.email,
+    action: ctx.action,
+    participantId: ctx.participantId,
+    cell: range,
+    oldValue,
+    newValue,
+  };
+
+  try {
+    const result = await sheets.spreadsheets.values.update({
       spreadsheetId: SHEET_ID,
-      range: SHEET_NAME + range,
+      range: cell,
       valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [[value]],
-      },
+      requestBody: { values: [[newValue]] },
     });
+    await logChange({ ...base, status: "success" });
+    return result;
+  } catch (e) {
+    await logChange({ ...base, status: "failed", error: String(e) });
+    throw e;
   }
 }
 
