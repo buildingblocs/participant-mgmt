@@ -33,10 +33,9 @@ jobs:
           SVC_PRIVKEYID: build
           SHEET_ID: build
           SHEET_NAME: "Sheet1!"
-          SHEET_INFO: "A:E"
-          SHEET_ENTRY_DAY: "F,G,H"
-          SHEET_ENTRY_FREEBIES: '{"build": "I"}'
-          SHEET_INFO_COMMENT_COL: E
+          SHEET_INFO: "A:D"
+          SHEET_ENTRY_DAY: "E,F,G,H,I"
+          SHEET_INFO_COMMENT_COL: D
           AUTH_SECRET: build
           # Optional: enables Sentry source map upload during the build
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}

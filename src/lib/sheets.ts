@@ -10,7 +10,6 @@ const auth = new google.auth.GoogleAuth({
   credentials: creds,
 });
 const sheets = google.sheets({ version: "v4", auth });
-let SHEET_ENTRY_FREEBIES_RANGE: string;
 
 if (!env.SHEET_ID) {
   throw new Error("SHEET_ID env var undefined");
@@ -21,45 +20,10 @@ if (!env.SHEET_NAME) {
 if (!env.SHEET_INFO) {
   throw new Error("SHEET_INFO env var undefined");
 }
-if (!env.SHEET_ENTRY_FREEBIES) {
-  throw new Error("SHEET_ENTRY_FREEBIES env var undefined");
-}
 
 const SHEET_ID = env.SHEET_ID;
 const SHEET_NAME = env.SHEET_NAME;
 const SHEET_INFO = env.SHEET_INFO;
-const SHEET_ENTRY_FREEBIES = env.SHEET_ENTRY_FREEBIES;
-
-function columnToNumber(column: string) {
-  return column
-    .toUpperCase()
-    .split("")
-    .reduce((acc, char) => acc * 26 + char.charCodeAt(0) - 64, 0);
-}
-
-function isColumnLetter(value: unknown): value is string {
-  return typeof value === "string" && /^[A-Z]+$/i.test(value);
-}
-
-try {
-  const parsedFreebies = JSON.parse(SHEET_ENTRY_FREEBIES);
-  const columnLetters = Object.values(parsedFreebies);
-  if (columnLetters.length === 0) {
-    throw new Error("Freebies environment variable is empty.");
-  }
-  if (!columnLetters.every(isColumnLetter)) {
-    throw new Error(
-      "Freebies environment variable must map to column letters.",
-    );
-  }
-  columnLetters.sort((a, b) => columnToNumber(a) - columnToNumber(b));
-  const startColumn = columnLetters[0];
-  const endColumn = columnLetters[columnLetters.length - 1];
-  SHEET_ENTRY_FREEBIES_RANGE = `${startColumn}:${endColumn}`;
-} catch (e) {
-  console.error("Error parsing or formatting SHEET_ENTRY_FREEBIES JSON:", e);
-  throw new Error("SHEET_ENTRY_FREEBIES is not valid or cannot be formatted.");
-}
 
 export async function get(type: "physical" | "virtual") {
   if (type == "physical") {
@@ -72,13 +36,6 @@ export async function get(type: "physical" | "virtual") {
       data: null,
     };
   }
-}
-
-export async function batchGet() {
-  return await sheets.spreadsheets.values.batchGet({
-    spreadsheetId: SHEET_ID,
-    ranges: [SHEET_NAME + SHEET_INFO, SHEET_NAME + SHEET_ENTRY_FREEBIES_RANGE],
-  });
 }
 
 export type UpdateContext = {

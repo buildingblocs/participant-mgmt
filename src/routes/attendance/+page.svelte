@@ -13,7 +13,7 @@
 
     let { data, form }: PageProps = $props();
     let videoElem: HTMLVideoElement;
-    let day = $state("5");
+    let day = $state("1");
     let QRdata = $state("");
     let QRres = $state<SheetRow>([]);
     let cameras = $state<QrScanner.Camera[]>([]);
@@ -50,8 +50,8 @@
                                 return entry && entry[0] === QRdata;
                             }) ?? [];
                         }
-                        if (QRres && QRres.length > 2 && QRres[4] != null) {
-                            comment = QRres[4];
+                        if (QRres && QRres[3] != null) {
+                            comment = QRres[3];
                         }
                         scanned = true;
                     }
@@ -213,7 +213,7 @@
 						<p>
 							Name: {QRres[1]}
 							<br />
-							Track: {QRres[3]}
+							Email: {QRres[2]}
 							<br />
 							{#if form?.errorMsg}
 								Error: {form?.errorMsg}
