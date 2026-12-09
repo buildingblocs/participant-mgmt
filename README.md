@@ -56,9 +56,13 @@ which runs the app through Phusion Passenger).
 4. Add the environment variables from `.env.example` in the same screen
    (`AUTH_*`, `SVC_*`, `SHEET_*`, `SENTRY_AUTH_TOKEN`, plus `ORIGIN=https://your.domain`
    and `AUTH_TRUST_HOST=true`). For server-side Sentry tracing also set
-   `NODE_OPTIONS=--import ./build/instrumentation.server.js`. Update the GitHub OAuth app's callback URL to
-   `https://your.domain/auth/callback/github`.
-5. Click **Run NPM Install** (installs production dependencies), then **Restart**.
+   `NODE_OPTIONS=--import ./build/instrumentation.server.js`.
+5. In Microsoft Entra ID → App registrations, create a single-tenant app with a **Web**
+   redirect URI of `https://your.domain/auth/callback/microsoft-entra-id`, create a client
+   secret, and put the client ID, secret and tenant issuer URL into the
+   `AUTH_MICROSOFT_ENTRA_ID_*` variables. To restrict access to one group, add the
+   `groups` optional claim (Token configuration) and set `AUTH_ENTRA_GROUP_ID`.
+6. Click **Run NPM Install** (installs production dependencies), then **Restart**.
 
 To redeploy, upload a fresh `build/` and restart the app.
 

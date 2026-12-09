@@ -40,7 +40,7 @@
         </h2>
         <p>
             Either your credentials are expired, or you are not in the
-            BuildingBloCS GitHub Organisation. You should try to log out and log
+            BuildingBloCS Microsoft organisation. You should try to log out and log
             back in.
         </p>
     </div>

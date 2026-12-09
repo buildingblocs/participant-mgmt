@@ -28,7 +28,6 @@ declare module "@auth/sveltekit" {
 
 declare module "@auth/core/jwt" {
   interface JWT {
-    accessToken?: string;
     isOrgMember?: boolean;
   }
 }

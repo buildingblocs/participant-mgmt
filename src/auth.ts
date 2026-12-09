@@ -1,44 +1,29 @@
 import { SvelteKitAuth } from "@auth/sveltekit";
-import GitHub from "@auth/sveltekit/providers/github";
-import { Octokit } from "octokit";
+import MicrosoftEntraID from "@auth/sveltekit/providers/microsoft-entra-id";
+import { env } from "$env/dynamic/private";
 
-async function inOrg(accessToken: string, orgName: string): Promise<boolean> {
-  try {
-    const octokit = new Octokit({ auth: accessToken });
-
-    const response = await octokit.request("GET /user/orgs");
-
-    if (response.status !== 200) {
-      console.error(response.status);
-      return false;
-    }
-
-    return response.data.some(
-      (org: { login: string }) => org.login === orgName,
-    );
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
+/**
+ * Whether a signed-in Entra user may use the app.
+ *
+ * Sign-in is already restricted to a single tenant through
+ * AUTH_MICROSOFT_ENTRA_ID_ISSUER (https://login.microsoftonline.com/<tenant-id>/v2.0),
+ * so every account that gets here belongs to our organisation. If
+ * AUTH_ENTRA_GROUP_ID is set, the user must additionally be in that security
+ * group (requires the "groups" optional claim on the app registration).
+ */
+function isAllowed(profile: { groups?: string[] } | undefined): boolean {
+  const groupId = env.AUTH_ENTRA_GROUP_ID;
+  if (!groupId) return true;
+  return profile?.groups?.includes(groupId) === true;
 }
 
 export const { handle, signIn, signOut } = SvelteKitAuth({
-  providers: [
-    GitHub({
-      authorization: {
-        params: {
-          scope: "read:org",
-        },
-      },
-    }),
-  ],
+  providers: [MicrosoftEntraID],
   trustHost: true,
   callbacks: {
-    async jwt({ token, account }) {
-      if (account?.provider === "github" && account.access_token) {
-        token.accessToken = account.access_token;
-        const isMember = await inOrg(account.access_token, "buildingblocs");
-        token.isOrgMember = isMember;
+    async jwt({ token, account, profile }) {
+      if (account?.provider === "microsoft-entra-id") {
+        token.isOrgMember = isAllowed(profile as { groups?: string[] });
       }
       return token;
     },
