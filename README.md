@@ -57,12 +57,16 @@ which runs the app through Phusion Passenger).
    (`AUTH_*`, `SVC_*`, `SHEET_*`, `SENTRY_AUTH_TOKEN`, plus `ORIGIN=https://your.domain`
    and `AUTH_TRUST_HOST=true`). For server-side Sentry tracing also set
    `NODE_OPTIONS=--import ./build/instrumentation.server.js`.
-5. In Microsoft Entra ID → App registrations, create a single-tenant app with a **Web**
+5. In DirectAdmin → **MySQL Management**, create a database and user, and set the `DB_*`
+   variables. Every sheet change (who, when, cell, old → new value, success/failure) is
+   written to the `audit_logs` table, which is created automatically, and is visible to
+   signed-in members on the **Audit Logs** page.
+6. In Microsoft Entra ID → App registrations, create a single-tenant app with a **Web**
    redirect URI of `https://your.domain/auth/callback/microsoft-entra-id`, create a client
    secret, and put the client ID, secret and tenant issuer URL into the
    `AUTH_MICROSOFT_ENTRA_ID_*` variables. To restrict access to one group, add the
    `groups` optional claim (Token configuration) and set `AUTH_ENTRA_GROUP_ID`.
-6. Click **Run NPM Install** (installs production dependencies), then **Restart**.
+7. Click **Run NPM Install** (installs production dependencies), then **Restart**.
 
 To redeploy, upload a fresh `build/` and restart the app.
 

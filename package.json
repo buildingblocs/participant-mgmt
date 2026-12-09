@@ -51,6 +51,7 @@
 		"flowbite": "^4.0.1",
 		"googleapis": "^105.0.0",
 		"inter-ui": "^4.1.1",
+		"mysql2": "^3.26.2",
 		"qr-scanner": "^1.4.2",
 		"qrcode": "^1.5.4"
 	}

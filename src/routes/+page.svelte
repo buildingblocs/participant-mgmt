@@ -1,5 +1,6 @@
 <script lang="ts">
     import Person from "$lib/components/icons/person.svelte";
+    import Upload from "$lib/components/icons/upload.svelte";
     import ExclamationTriangle from "$lib/components/icons/exclamation-triangle.svelte";
     import type { LayoutProps } from "./$types";
     import Button from "$lib/components/button.svelte";
@@ -13,6 +14,12 @@
         <a href={resolve("/attendance")}>
             <Button text="Attendance">
                 <Person />
+            </Button>
+        </a>
+
+        <a href={resolve("/audit-logs")}>
+            <Button text="Audit Logs">
+                <Upload />
             </Button>
         </a>
 

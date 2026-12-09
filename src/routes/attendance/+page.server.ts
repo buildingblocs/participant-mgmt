@@ -15,7 +15,7 @@ async function fetchSheetData() {
 
 export const actions = {
   markPresent: async (event) => {
-    await requireOrgMember(event);
+    const session = await requireOrgMember(event);
     const result = await fetchSheetData();
     const envString = env.SHEET_ENTRY_DAY || "";
 
@@ -44,7 +44,11 @@ export const actions = {
     }
     // update Attendance
     try {
-      await update(dayRow[day] + (index! + 1));
+      await update(dayRow[day] + (index! + 1), undefined, {
+        actor: session.user,
+        action: "mark_present",
+        participantId: String(formData.get("id")),
+      });
       // return fail(400, { errorMsg: "ID not in sheet" });
       return { success: true };
     } catch (e) {
@@ -53,7 +57,7 @@ export const actions = {
     }
   },
   comment: async (event) => {
-    await requireOrgMember(event);
+    const session = await requireOrgMember(event);
     const col = env.SHEET_INFO_COMMENT_COL || "";
     const result = await fetchSheetData();
     const formData = await event.request.formData();
@@ -68,7 +72,11 @@ export const actions = {
         if (index === undefined || index === -1) {
           return fail(400, { errorMsg: "ID not in sheet" });
         }
-        await update(col + (index + 1), comment);
+        await update(col + (index + 1), comment, {
+          actor: session.user,
+          action: "comment",
+          participantId: id as string,
+        });
         // return fail(400, { errorMsg: "ID not in sheet" });
         return { success: true };
       } catch (e) {
