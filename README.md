@@ -72,3 +72,27 @@ To redeploy, upload a fresh `build/` and restart the app.
 
 If your DirectAdmin plan has no Node.js Selector, you will need a VPS where you can
 run `node build` under a process manager (pm2/systemd) behind a reverse proxy.
+
+## Automatic deployment (GitHub Actions)
+
+`.github/workflows/deploy.yml` builds the app and deploys it to DirectAdmin over SSH on
+every push to `main` (it can also be run manually from the Actions tab). It uploads
+`build/`, `app.js` and `package.json` with rsync, runs `npm install --omit=dev` on the
+server, and restarts the app by touching `tmp/restart.txt` (Passenger).
+
+Add these under GitHub → Settings → Secrets and variables → Actions:
+
+| Secret | Value |
+| --- | --- |
+| `DEPLOY_HOST` | SSH hostname of your DirectAdmin server |
+| `DEPLOY_PORT` | SSH port (optional, defaults to 22) |
+| `DEPLOY_USER` | DirectAdmin account username |
+| `DEPLOY_SSH_KEY` | Private key of a dedicated deploy key (public half in `~/.ssh/authorized_keys`) |
+| `DEPLOY_PATH` | Application root from the Node.js Selector, e.g. `/home/user/participant-mgmt` |
+| `DEPLOY_ENV_ACTIVATE` | Command that activates the app's Node environment, e.g. `source /home/user/nodevenv/participant-mgmt/22/bin/activate &&` (shown at the top of the Node.js Selector page) |
+| `SENTRY_AUTH_TOKEN` | Optional, for source map upload |
+
+Runtime variables (`AUTH_*`, `DB_*`, `SHEET_*`, `ORIGIN`...) stay in DirectAdmin and are
+never stored in GitHub. SSH access must be enabled for the account (DirectAdmin →
+SSH Keys / "Enable SSH"). If your host only offers FTP, this workflow needs swapping to an
+FTP deploy action.
