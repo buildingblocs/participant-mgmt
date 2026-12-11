@@ -112,7 +112,7 @@
     }
 </script>
 
-<div class="h-full flex flex-col">
+<div class="flex-1 min-h-0 flex flex-col">
 	<div class="grid grid-cols-2 bg-blue-50 text-black shrink-0">
 		<Select.Root bind:value={day} type="single">
 			<Select.Trigger class="selector">Day {day}</Select.Trigger>
@@ -134,8 +134,8 @@
 		</Select.Root>
 	</div>
 
-	<div class="flex-1">
-		<video bind:this={videoElem} class="w-full h-full object-cover" muted playsinline>
+	<div class="flex-1 min-h-0 relative overflow-hidden">
+		<video bind:this={videoElem} class="absolute inset-0 w-full h-full object-cover" muted playsinline>
 			<track kind="captions" />
 		</video>
 	</div>

@@ -10,6 +10,14 @@
 
     let code = $state("");
     let submitting = $state(false);
+    let formElem: HTMLFormElement;
+
+    // Submit automatically once all 6 digits are in.
+    $effect(() => {
+        if (code.length === 6 && !submitting) {
+            formElem.requestSubmit();
+        }
+    });
 
     const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "back"];
 
@@ -25,7 +33,7 @@
     }
 </script>
 
-<div class="flex flex-col gap-5 m-5">
+<div class="flex flex-col gap-4 m-5">
     <SignIn provider="microsoft-entra-id" signInPage="login?/microsoft" className="w-full">
         <div slot="submitButton" class="w-full cursor-pointer">
             <Button text="Microsoft">
@@ -41,6 +49,7 @@
     </div>
 
     <form
+        bind:this={formElem}
         method="POST"
         action="?/passcode"
         use:enhance={() => {
@@ -75,7 +84,7 @@
                 <button
                     type="button"
                     onclick={() => press(key)}
-                    class="h-14 cursor-pointer rounded-md text-xl text-blue-950 select-none active:bg-blue-200 {key ===
+                    class="h-12 cursor-pointer rounded-md text-xl text-blue-950 select-none active:bg-blue-200 {key ===
                         'clear' || key === 'back'
                         ? 'bg-white border border-blue-100 text-sm'
                         : 'bg-blue-50'}"
