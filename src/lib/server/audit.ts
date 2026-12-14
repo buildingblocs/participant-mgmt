@@ -57,16 +57,91 @@ export async function logChange(entry: AuditEntry): Promise<void> {
   }
 }
 
-export async function listLogs(page: number, pageSize: number) {
+export type AuditFilters = {
+  /** Free text matched against organiser, participant, cell and values. */
+  q?: string;
+  /** Exact organiser, matched on name or email. */
+  actor?: string;
+  action?: string;
+  status?: "success" | "failed";
+  /** Inclusive local dates, YYYY-MM-DD. */
+  from?: string;
+  to?: string;
+  /** Minutes to add to UTC to get the viewer's local time (e.g. 480 for UTC+8). */
+  tzOffset?: number;
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** UTC instant for local midnight of `date` plus `days`, as a MySQL timestamp string. */
+function localMidnightUtc(date: string, tzOffset: number, days = 0): string {
+  const ms =
+    Date.parse(`${date}T00:00:00Z`) + days * 86_400_000 - tzOffset * 60_000;
+  return new Date(ms).toISOString().slice(0, 23).replace("T", " ");
+}
+
+function escapeLike(s: string) {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+function buildWhere(f: AuditFilters) {
+  const clauses: string[] = [];
+  const params: (string | number)[] = [];
+  const tz = Number.isFinite(f.tzOffset) ? Number(f.tzOffset) : 0;
+
+  const q = f.q?.trim();
+  if (q) {
+    const like = `%${escapeLike(q)}%`;
+    clauses.push(
+      `(actor_name LIKE ? OR actor_email LIKE ? OR participant_id LIKE ? OR cell LIKE ?
+        OR old_value LIKE ? OR new_value LIKE ? OR error LIKE ?)`,
+    );
+    params.push(like, like, like, like, like, like, like);
+  }
+  if (f.actor) {
+    clauses.push(
+      "(actor_email = ? OR (actor_email IS NULL AND actor_name = ?))",
+    );
+    params.push(f.actor, f.actor);
+  }
+  if (f.action) {
+    clauses.push("action = ?");
+    params.push(f.action);
+  }
+  if (f.status === "success" || f.status === "failed") {
+    clauses.push("status = ?");
+    params.push(f.status);
+  }
+  if (f.from && DATE_RE.test(f.from)) {
+    clauses.push("created_at >= ?");
+    params.push(localMidnightUtc(f.from, tz));
+  }
+  if (f.to && DATE_RE.test(f.to)) {
+    clauses.push("created_at < ?");
+    params.push(localMidnightUtc(f.to, tz, 1));
+  }
+  return {
+    where: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "",
+    params,
+  };
+}
+
+export async function listLogs(
+  page: number,
+  pageSize: number,
+  filters: AuditFilters = {},
+) {
   await ensureSchema();
   const pool = getPool();
   const offset = (page - 1) * pageSize;
+  const { where, params } = buildWhere(filters);
   const [rows] = await pool.query<(RowDataPacket & AuditRow)[]>(
-    "SELECT * FROM audit_logs ORDER BY id DESC LIMIT ? OFFSET ?",
-    [pageSize, offset],
+    `SELECT * FROM audit_logs ${where} ORDER BY id DESC LIMIT ? OFFSET ?`,
+    [...params, pageSize, offset],
   );
   const [[count]] = await pool.query<(RowDataPacket & { n: number })[]>(
-    "SELECT COUNT(*) AS n FROM audit_logs",
+    `SELECT COUNT(*) AS n FROM audit_logs ${where}`,
+    params,
   );
   return {
     rows: rows.map((r) => ({
@@ -75,4 +150,20 @@ export async function listLogs(page: number, pageSize: number) {
     })),
     total: Number(count.n),
   };
+}
+
+/** Everyone who has made a change, for the organiser filter. Value is email, else name. */
+export async function listActors() {
+  await ensureSchema();
+  const [rows] = await getPool().query<
+    (RowDataPacket & { value: string; label: string })[]
+  >(
+    `SELECT COALESCE(actor_email, actor_name) AS value,
+            MAX(COALESCE(actor_name, actor_email)) AS label
+       FROM audit_logs
+      WHERE COALESCE(actor_email, actor_name) IS NOT NULL
+      GROUP BY value
+      ORDER BY label`,
+  );
+  return rows.map((r) => ({ value: r.value, label: r.label }));
 }
