@@ -126,6 +126,42 @@ function buildWhere(f: AuditFilters) {
   };
 }
 
+/** Filters as the page shows them: every field a string, "" meaning "any". */
+export type FilterValues = {
+  q: string;
+  actor: string;
+  action: string;
+  status: "" | "success" | "failed";
+  from: string;
+  to: string;
+};
+
+/** Read filters from a URL's query string (shared by the page and the export). */
+export function parseFilters(sp: URLSearchParams): {
+  values: FilterValues;
+  query: AuditFilters;
+} {
+  const s = sp.get("status");
+  const values: FilterValues = {
+    q: sp.get("q") ?? "",
+    actor: sp.get("actor") ?? "",
+    action: sp.get("action") ?? "",
+    status: s === "success" || s === "failed" ? s : "",
+    from: sp.get("from") ?? "",
+    to: sp.get("to") ?? "",
+  };
+  const tz = Number(sp.get("tz"));
+  return {
+    values,
+    query: {
+      ...values,
+      status: values.status || undefined,
+      // Real offsets are within ±14 hours; anything else is ignored.
+      tzOffset: Number.isFinite(tz) && Math.abs(tz) <= 14 * 60 ? tz : 0,
+    },
+  };
+}
+
 export async function listLogs(
   page: number,
   pageSize: number,
@@ -166,4 +202,18 @@ export async function listActors() {
       ORDER BY label`,
   );
   return rows.map((r) => ({ value: r.value, label: r.label }));
+}
+
+/** Most rows one export will return, so a huge log can't exhaust server memory. */
+export const EXPORT_LIMIT = 50_000;
+
+/** All matching rows, newest first, for export. */
+export async function exportLogs(filters: AuditFilters) {
+  await ensureSchema();
+  const { where, params } = buildWhere(filters);
+  const [rows] = await getPool().query<(RowDataPacket & AuditRow)[]>(
+    `SELECT * FROM audit_logs ${where} ORDER BY id DESC LIMIT ?`,
+    [...params, EXPORT_LIMIT],
+  );
+  return rows;
 }
