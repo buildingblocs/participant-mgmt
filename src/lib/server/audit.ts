@@ -1,6 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { captureException } from "@sentry/sveltekit";
 import { ensureSchema, getPool } from "./db";
+import { EVENT_TZ_OFFSET_MIN } from "$lib/time";
 
 export type AuditEntry = {
   actorName?: string | null;
@@ -64,7 +65,7 @@ export type AuditFilters = {
   actor?: string;
   action?: string;
   status?: "success" | "failed";
-  /** Inclusive local dates, YYYY-MM-DD. */
+  /** Inclusive Singapore dates, YYYY-MM-DD. */
   from?: string;
   to?: string;
   /** Minutes to add to UTC to get the viewer's local time (e.g. 480 for UTC+8). */
@@ -150,14 +151,13 @@ export function parseFilters(sp: URLSearchParams): {
     from: sp.get("from") ?? "",
     to: sp.get("to") ?? "",
   };
-  const tz = Number(sp.get("tz"));
   return {
     values,
     query: {
       ...values,
       status: values.status || undefined,
-      // Real offsets are within ±14 hours; anything else is ignored.
-      tzOffset: Number.isFinite(tz) && Math.abs(tz) <= 14 * 60 ? tz : 0,
+      // Date filters always use Singapore days, wherever the viewer is.
+      tzOffset: EVENT_TZ_OFFSET_MIN,
     },
   };
 }

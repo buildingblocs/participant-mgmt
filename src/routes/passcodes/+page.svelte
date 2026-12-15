@@ -4,11 +4,12 @@
     import Plus from "$lib/components/icons/plus.svelte";
     import { Input } from "$lib/components/ui/input/index.js";
     import type { PageProps } from "./$types";
+    import { formatSingaporeTime } from "$lib/time";
 
     let { data, form }: PageProps = $props();
 
     function when(iso: string) {
-        return new Date(iso).toLocaleString();
+        return formatSingaporeTime(iso);
     }
 </script>
 

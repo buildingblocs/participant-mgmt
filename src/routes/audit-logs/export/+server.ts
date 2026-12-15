@@ -3,6 +3,7 @@ import { error } from "@sveltejs/kit";
 import { requireOrgMember } from "$lib/server/auth";
 import { exportLogs, parseFilters } from "$lib/server/audit";
 import { toCsv } from "$lib/server/csv";
+import { EVENT_TZ_OFFSET_MIN } from "$lib/time";
 
 const ACTIONS: Record<string, string> = {
   mark_present: "Marked present",
@@ -19,7 +20,8 @@ function offsetLabel(min: number) {
 export const GET: RequestHandler = async (event) => {
   await requireOrgMember(event);
   const { query } = parseFilters(event.url.searchParams);
-  const tz = query.tzOffset ?? 0;
+  // Always Singapore time: the event is in Singapore, whoever downloads the file.
+  const tz = EVENT_TZ_OFFSET_MIN;
 
   let rows;
   try {
@@ -29,7 +31,7 @@ export const GET: RequestHandler = async (event) => {
     error(503, "Could not load the audit log. Is the database configured?");
   }
 
-  // Times in the viewer's zone, in a format spreadsheets recognise as a date.
+  // Times in Singapore, in a format spreadsheets recognise as a date.
   const local = (d: Date | string) =>
     new Date(new Date(d).getTime() + tz * 60_000)
       .toISOString()
@@ -38,7 +40,7 @@ export const GET: RequestHandler = async (event) => {
 
   const csv = toCsv([
     [
-      `Time (UTC${offsetLabel(tz)})`,
+      `Time (Singapore, UTC${offsetLabel(tz)})`,
       "Organiser",
       "Organiser email",
       "Action",
