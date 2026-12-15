@@ -23,7 +23,7 @@ export function singaporeDate(now = new Date()): string {
 
 /**
  * Conference day for today in Singapore ("1" to "5"), counted from FIRST_DAY.
- * Before Day 1 it gives "1"; after the last day it gives the last day.
+ * Before and After conference it gives "1"; during conference it gives day number.
  */
 export function todaysDay(now = new Date()): string {
   const diff = Math.round(
@@ -31,7 +31,7 @@ export function todaysDay(now = new Date()): string {
       Date.parse(`${FIRST_DAY}T00:00:00Z`)) /
       86_400_000,
   );
-  return String(Math.min(Math.max(diff + 1, 1), DAY_COUNT));
+  return String(diff > 5 ? 1 : Math.min(Math.max(diff + 1, 1), DAY_COUNT));
 }
 
 /** A date and time shown in Singapore time, e.g. "16/12/2026, 9:41:05 am". */
