@@ -1,12 +1,12 @@
 <script lang="ts">
     import { resolve } from "$app/paths";
     import { page } from "$app/state";
-    import { onMount } from "svelte";
     import Search from "@lucide/svelte/icons/search";
     import Download from "@lucide/svelte/icons/download";
     import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
     import { Input } from "$lib/components/ui/input/index.js";
     import type { PageProps } from "./$types";
+    import { formatSingaporeTime } from "$lib/time";
 
     let { data }: PageProps = $props();
 
@@ -15,24 +15,19 @@
         comment: "Comment",
     };
 
-    // Minutes east of UTC, so date filters use the viewer's own days.
-    let tz = $state(0);
-    onMount(() => {
-        tz = -new Date().getTimezoneOffset();
-    });
-
     let form: HTMLFormElement;
     const submit = () => form.requestSubmit();
 
     function when(iso: string) {
-        return new Date(iso).toLocaleString();
+        return formatSingaporeTime(iso);
     }
 
-    /** Download the current filters as CSV, with times in the viewer's zone. */
+    /** Download the current filters as CSV, with times in Singapore time. */
     function exportCsv() {
         const params = Object.fromEntries(page.url.searchParams);
         delete params.page;
-        const qs = new URLSearchParams({ ...params, tz: String(tz) });
+        delete params.tz;
+        const qs = new URLSearchParams(params);
         window.location.assign(`${resolve("/audit-logs/export")}?${qs}`);
     }
 
@@ -56,7 +51,6 @@
         data-sveltekit-keepfocus
         class="flex flex-col gap-2"
     >
-        <input type="hidden" name="tz" value={tz} />
         <!-- Lets Enter in the search box submit; the global button style would make it full width. -->
         <button type="submit" class="sr-only w-px!" tabindex="-1">Search</button>
 

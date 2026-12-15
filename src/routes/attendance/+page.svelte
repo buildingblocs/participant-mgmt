@@ -8,12 +8,14 @@
     import QrScanner from "qr-scanner";
     import { enhance } from "$app/forms";
     import type { PageProps } from "./$types";
+    import { todaysDay } from "$lib/time";
 
     type SheetRow = Array<string | undefined>;
 
     let { data, form }: PageProps = $props();
     let videoElem: HTMLVideoElement;
-    let day = $state("1");
+    // Start on today's conference day in Singapore, so nobody ticks the wrong day by default.
+    let day = $state(todaysDay());
     let QRdata = $state("");
     let QRres = $state<SheetRow>([]);
     let cameras = $state<QrScanner.Camera[]>([]);
