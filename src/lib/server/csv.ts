@@ -11,5 +11,7 @@ export function csvField(value: unknown): string {
 
 /** Rows to CSV text with CRLF line ends and a BOM so Excel reads UTF-8. */
 export function toCsv(rows: unknown[][]): string {
-  return "﻿" + rows.map((r) => r.map(csvField).join(",")).join("\r\n") + "\r\n";
+  return (
+    "\uFEFF" + rows.map((r) => r.map(csvField).join(",")).join("\r\n") + "\r\n"
+  );
 }

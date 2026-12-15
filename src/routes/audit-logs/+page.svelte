@@ -44,7 +44,7 @@
 
     const control =
         "h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm text-blue-950 shadow-xs";
-    const pager = "w-auto cursor-pointer rounded-md px-2 py-1 hover:bg-blue-50";
+    const pager = "w-auto! cursor-pointer rounded-md px-2 py-1 hover:bg-blue-50";
     const label = "flex flex-col gap-1 text-xs font-medium text-blue-950/70";
 </script>
 
@@ -58,7 +58,7 @@
     >
         <input type="hidden" name="tz" value={tz} />
         <!-- Lets Enter in the search box submit; the global button style would make it full width. -->
-        <button type="submit" class="sr-only" tabindex="-1">Search</button>
+        <button type="submit" class="sr-only w-px!" tabindex="-1">Search</button>
 
         <div class="relative">
             <Search
@@ -68,7 +68,7 @@
                 type="search"
                 name="q"
                 value={data.filters.q}
-                placeholder="Search organiser, participant, cell or value"
+                placeholder="Search names, participants, values…"
                 enterkeyhint="search"
                 class="pl-9"
             />
@@ -168,7 +168,7 @@
             <button
                 type="button"
                 onclick={exportCsv}
-                class="w-auto cursor-pointer flex shrink-0 items-center gap-1.5 rounded-md border border-blue-200 px-2.5 py-1 text-sm text-blue-950 hover:bg-blue-50"
+                class="w-auto! cursor-pointer flex shrink-0 items-center gap-1.5 rounded-md border border-blue-200 px-2.5 py-1 text-sm text-blue-950 hover:bg-blue-50"
             >
                 <Download class="size-4" />
                 Export CSV
@@ -190,11 +190,11 @@
                 </div>
                 <div>
                     By {row.actor_name ?? row.actor_email ?? "unknown"}
-                    Â· Participant {row.participant_id ?? "â€”"} Â· Cell {row.cell}
+                    · Participant {row.participant_id ?? "—"} · Cell {row.cell}
                 </div>
                 <div class="break-words">
                     <span class="text-blue-950/70">{row.old_value ?? "(empty)"}</span>
-                    â†’
+                    →
                     <span>{row.new_value ?? "(empty)"}</span>
                 </div>
                 {#if row.error}
@@ -207,13 +207,13 @@
         <div class="flex items-center justify-between text-sm text-blue-950">
             {#if data.page > 1}
                 <button form="filters" name="page" value={data.page - 1} class={pager}>
-                    â† Newer
+                    ← Newer
                 </button>
             {:else}<span></span>{/if}
             <span>Page {data.page} of {data.pages}</span>
             {#if data.page < data.pages}
                 <button form="filters" name="page" value={data.page + 1} class={pager}>
-                    Older â†’
+                    Older →
                 </button>
             {:else}<span></span>{/if}
         </div>
