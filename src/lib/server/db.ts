@@ -21,6 +21,19 @@ export function getPool(): mysql.Pool {
       dateStrings: false,
       timezone: "Z",
     });
+    // `timezone: "Z"` only tells the driver to read times as UTC. MySQL sends
+    // TIMESTAMPs in the session's zone (the server default, which was UTC-8),
+    // so every time came back 8 hours early. Make the session UTC to match.
+    // The event hands over the callback-style connection, and it fires before
+    // the first query is queued, so this SET always runs first.
+    pool.on("connection", (conn) => {
+      (conn as unknown as import("mysql2").Connection).query(
+        "SET time_zone = '+00:00'",
+        (err) => {
+          if (err) console.error("Failed to set the session time zone", err);
+        },
+      );
+    });
   }
   return pool;
 }
